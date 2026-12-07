@@ -4,9 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Connexion - Smart School</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -15,7 +13,6 @@
     <header>
         <nav class="navbar">
             <a class="logo" href="index.html">🏫 Smart School</a>
-
             <div class="nav-links">
                 <a href="index.html">Retour à l'accueil</a>
             </div>
@@ -23,21 +20,15 @@
     </header>
 
     <main class="login-container">
-
         <section class="login-card">
-
             <div class="login-icon">🔐</div>
-
             <span class="badge">Espace Smart School</span>
-
             <h1>Connexion</h1>
-
             <p class="login-description">
-                Connectez-vous pour accéder au tableau de bord du projet.
+                Connectez-vous avec un compte créé dans le projet Supabase utilisé par Smart School.
             </p>
 
             <form class="login-form" id="login-form">
-
                 <label for="email">Adresse e-mail</label>
                 <input
                     type="email"
@@ -58,43 +49,22 @@
                     required
                 >
 
-                <div class="login-options">
-                    <label class="remember-option">
-                        <input type="checkbox" name="remember">
-                        <span>Se souvenir de moi</span>
-                    </label>
-
-                    <a href="#" id="help-link">
-                        Besoin d'aide ?
-                    </a>
-                </div>
-
                 <button type="submit" class="login-submit" id="login-button">
                     Se connecter
                 </button>
 
-                <p
-                    id="login-message"
-                    class="login-message"
-                    role="status"
-                    aria-live="polite">
-                </p>
-
+                <p id="login-message" class="login-message" role="status" aria-live="polite"></p>
             </form>
 
             <div class="login-demo">
-                <strong>Connexion Smart School</strong>
+                <strong>Connexion Supabase</strong>
                 <p>
-                    Utilisez un compte déjà créé dans l'authentification Supabase.
+                    Le compte doit exister dans Authentication → Users du projet Supabase configuré ci-dessous.
                 </p>
             </div>
 
-            <a class="back-link" href="index.html">
-                ← Revenir à l'accueil
-            </a>
-
+            <a class="back-link" href="index.html">← Revenir à l'accueil</a>
         </section>
-
     </main>
 
     <footer>
@@ -102,59 +72,73 @@
         <p>Gestion intelligente de l'établissement scolaire</p>
     </footer>
 
-
-    <!-- Bibliothèque Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
     <script>
-        // Configuration publique du projet Supabase
-        const SUPABASE_URL = "https://bcxizecyvjmzicdsffrs.supabase.co";
-        const SUPABASE_PUBLISHABLE_KEY =
-            "sb_publishable_n8D2YlqTY_gpEQHJ9Iu94g_Q7ooe4UJ";
+        // Ces valeurs doivent correspondre au même projet Supabase
+        // où se trouvent l'utilisateur et la fonction recevoir-temperature.
+        const SUPABASE_URL = "https://tsgmbrvhfoogbtxfbapf.supabase.co";
 
-        const clientSupabase = window.supabase.createClient(
-            SUPABASE_URL,
-            SUPABASE_PUBLISHABLE_KEY
-        );
+        // Remplace par la clé publishable du projet tsgmbrvhfoogbtxfbapf.
+        // N'utilise jamais une clé sb_secret ou service_role dans le navigateur.
+        const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_76PC_3NnRwDpNTGfiFcfmg_JLC7-LJU";
 
         const formulaire = document.getElementById("login-form");
         const message = document.getElementById("login-message");
-        const boutonConnexion = document.getElementById("login-button");
+        const bouton = document.getElementById("login-button");
 
-        formulaire.addEventListener("submit", async function (event) {
-            event.preventDefault();
+        if (!window.supabase) {
+            message.textContent = "La bibliothèque Supabase n'a pas pu être chargée. Vérifie ta connexion Internet.";
+            bouton.disabled = true;
+        } else if (SUPABASE_PUBLISHABLE_KEY.includes("COLLE_ICI")) {
+            message.textContent = "Configuration incomplète : ajoute la clé publishable du projet tsgmbrvhfoogbtxfbapf dans ce fichier.";
+            bouton.disabled = true;
+        } else {
+            const clientSupabase = window.supabase.createClient(
+                SUPABASE_URL,
+                SUPABASE_PUBLISHABLE_KEY
+            );
 
-            const email = document.getElementById("email").value.trim();
-            const password = document.getElementById("password").value;
+            formulaire.addEventListener("submit", async function (event) {
+                event.preventDefault();
 
-            message.textContent = "Connexion en cours...";
-            boutonConnexion.disabled = true;
-            boutonConnexion.textContent = "Connexion...";
+                const email = document.getElementById("email").value.trim();
+                const password = document.getElementById("password").value;
 
-            const { error } = await clientSupabase.auth.signInWithPassword({
-                email: email,
-                password: password
+                message.textContent = "Connexion en cours…";
+                bouton.disabled = true;
+                bouton.textContent = "Connexion…";
+
+                try {
+                    const { data, error } = await clientSupabase.auth.signInWithPassword({
+                        email: email,
+                        password: password
+                    });
+
+                    if (error) {
+                        console.error("Erreur Supabase :", error);
+                        message.textContent = "Connexion refusée : " + error.message;
+                        bouton.disabled = false;
+                        bouton.textContent = "Se connecter";
+                        return;
+                    }
+
+                    if (!data.session) {
+                        message.textContent = "Connexion non confirmée. Réessaie ou vérifie la confirmation de l'adresse e-mail dans Supabase.";
+                        bouton.disabled = false;
+                        bouton.textContent = "Se connecter";
+                        return;
+                    }
+
+                    message.textContent = "Connexion réussie. Redirection…";
+                    window.location.href = "dashboard.html";
+                } catch (erreur) {
+                    console.error("Erreur de connexion :", erreur);
+                    message.textContent = "Impossible de contacter Supabase. Vérifie ta connexion Internet et la configuration du projet.";
+                    bouton.disabled = false;
+                    bouton.textContent = "Se connecter";
+                }
             });
-
-            if (error) {
-                message.textContent =
-                    "Connexion impossible. Vérifiez votre e-mail et votre mot de passe.";
-                boutonConnexion.disabled = false;
-                boutonConnexion.textContent = "Se connecter";
-                return;
-            }
-
-            message.textContent = "Connexion réussie. Redirection...";
-
-            window.location.href = "dashboard.html";
-        });
-
-        document.getElementById("help-link").addEventListener("click", function (event) {
-            event.preventDefault();
-
-            message.textContent =
-                "Pour récupérer l'accès, contactez la personne qui gère les comptes Smart School.";
-        });
+        }
     </script>
 
 </body>
